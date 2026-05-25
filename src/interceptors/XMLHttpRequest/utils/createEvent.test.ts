@@ -24,3 +24,35 @@ it('returns the ProgressEvent instance', () => {
   expect(event.loaded).toBe(100)
   expect(event.total).toBe(500)
 })
+
+/**
+ * @see https://github.com/mswjs/interceptors/issues/617
+ */
+it('forwards `lengthComputable: true` from the init dictionary', () => {
+  const event = createEvent(request, 'progress', {
+    lengthComputable: true,
+    loaded: 100,
+    total: 500,
+  }) as ProgressEvent
+
+  expect(event.lengthComputable).toBe(true)
+})
+
+it('forwards `lengthComputable: false` from the init dictionary', () => {
+  const event = createEvent(request, 'progress', {
+    lengthComputable: false,
+    loaded: 0,
+    total: 0,
+  }) as ProgressEvent
+
+  expect(event.lengthComputable).toBe(false)
+})
+
+it('defaults `lengthComputable` to false when not provided', () => {
+  const event = createEvent(request, 'progress', {
+    loaded: 0,
+    total: 0,
+  }) as ProgressEvent
+
+  expect(event.lengthComputable).toBe(false)
+})

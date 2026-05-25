@@ -309,23 +309,29 @@ export class XMLHttpRequestController {
       const totalRequestBodyLength = await getBodyByteLength(
         this[kFetchRequest]
       )
+      const requestLengthComputable = totalRequestBodyLength !== null
+      const requestTotal = totalRequestBodyLength ?? 0
 
       this.trigger('loadstart', this.request.upload, {
+        lengthComputable: requestLengthComputable,
         loaded: 0,
-        total: totalRequestBodyLength,
+        total: requestTotal,
       })
       this.trigger('progress', this.request.upload, {
-        loaded: totalRequestBodyLength,
-        total: totalRequestBodyLength,
+        lengthComputable: requestLengthComputable,
+        loaded: requestTotal,
+        total: requestTotal,
       })
       this.trigger('load', this.request.upload, {
-        loaded: totalRequestBodyLength,
-        total: totalRequestBodyLength,
+        lengthComputable: requestLengthComputable,
+        loaded: requestTotal,
+        total: requestTotal,
       })
 
       this.trigger('loadend', this.request.upload, {
-        loaded: totalRequestBodyLength,
-        total: totalRequestBodyLength,
+        lengthComputable: requestLengthComputable,
+        loaded: requestTotal,
+        total: requestTotal,
       })
     }
 
@@ -407,13 +413,24 @@ export class XMLHttpRequestController {
       },
     })
 
-    const totalResponseBodyLength = await getBodyByteLength(response.clone())
+    let totalResponseBodyLength: number | null = null
+    try {
+      totalResponseBodyLength = await getBodyByteLength(response.clone())
+    } catch {
+      // Cloning or reading the response body may fail in some environments
+      // (e.g. cloning Undici `Response` instances on Node.js v18.19). Fall back
+      // to an unknown length and let `lengthComputable: false` reflect that.
+      totalResponseBodyLength = null
+    }
+    const responseLengthComputable = totalResponseBodyLength !== null
+    const responseTotal = totalResponseBodyLength ?? 0
 
     this.logger.info('calculated response body length', totalResponseBodyLength)
 
     this.trigger('loadstart', this.request, {
+      lengthComputable: responseLengthComputable,
       loaded: 0,
-      total: totalResponseBodyLength,
+      total: responseTotal,
     })
 
     this.setReadyState(this.request.HEADERS_RECEIVED)
@@ -425,13 +442,15 @@ export class XMLHttpRequestController {
       this.setReadyState(this.request.DONE)
 
       this.trigger('load', this.request, {
+        lengthComputable: responseLengthComputable,
         loaded: this.responseBuffer.byteLength,
-        total: totalResponseBodyLength,
+        total: responseTotal,
       })
 
       this.trigger('loadend', this.request, {
+        lengthComputable: responseLengthComputable,
         loaded: this.responseBuffer.byteLength,
-        total: totalResponseBodyLength,
+        total: responseTotal,
       })
     }
 
@@ -454,8 +473,9 @@ export class XMLHttpRequestController {
           this.responseBuffer = concatArrayBuffer(this.responseBuffer, value)
 
           this.trigger('progress', this.request, {
+            lengthComputable: responseLengthComputable,
             loaded: this.responseBuffer.byteLength,
-            total: totalResponseBodyLength,
+            total: responseTotal,
           })
         }
 

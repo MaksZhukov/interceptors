@@ -162,3 +162,16 @@ it('calculates body length from the ReadableStream response body', async () => {
 
   await expect(getBodyByteLength(new Response(stream))).resolves.toBe(11)
 })
+
+/**
+ * @see https://github.com/mswjs/interceptors/issues/617
+ */
+it('returns null when the body cannot be read', async () => {
+  const stream = new ReadableStream({
+    start(controller) {
+      controller.error(new Error('Body read failed'))
+    },
+  })
+
+  await expect(getBodyByteLength(new Response(stream))).resolves.toBeNull()
+})
